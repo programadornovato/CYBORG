@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYBORG · Diagrama ESP32-S3 UNO</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E7E3DC;color:#2C2C2C;display:flex;height:100vh;overflow:hidden}
+  #stage{flex:1;position:relative;overflow:hidden;cursor:grab;touch-action:none}
+  #stage.drag{cursor:grabbing}
+  svg{width:100%;height:100%;display:block}
+  .ts{font-size:12px}
+  .th{font-size:14px;font-weight:600}
+  .wire .vis{transition:stroke-width .15s,opacity .15s}
+  .wire .hit{stroke:transparent;stroke-width:14;fill:none;cursor:pointer}
+  .wire.on .vis{stroke-width:6;filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 8px currentColor)}
+  #tools{position:absolute;top:12px;left:12px;display:flex;gap:6px;z-index:2}
+  #tools button{width:38px;height:38px;border:none;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);font-size:20px;cursor:pointer}
+  #tools button:hover{background:#f4f4f4}
+  #tip{position:absolute;pointer-events:none;background:#1f1f1f;color:#fff;padding:7px 10px;border-radius:8px;font-size:13px;white-space:nowrap;display:none;z-index:3}
+  #panel{width:300px;background:#fff;border-left:1px solid #d6d0c6;overflow:auto;padding:16px}
+  #panel h1{font-size:17px;margin:0 0 4px}
+  #panel p{font-size:12.5px;color:#666;margin:0 0 12px;line-height:1.45}
+  #panel h2{font-size:13px;margin:14px 0 6px;color:#555;text-transform:uppercase;letter-spacing:.04em}
+  .item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;cursor:pointer}
+  .item:hover,.item.on{background:#f1ede6}
+  .chip{width:18px;height:6px;border-radius:3px;flex:none}
+  .item b{font-weight:600}
+  .note{font-size:12px;color:#666;background:#faf7f2;border-radius:8px;padding:8px 10px;margin-top:14px;line-height:1.45}
+  body.nopanel #panel{display:none}
+  #tools button.panelbtn{width:auto;padding:0 12px;font-size:14px;font-weight:600}
+  @media (max-width:760px){body{flex-direction:column}#panel{width:auto;height:38vh;border-left:none;border-top:1px solid #d6d0c6}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="tools">
+    <button id="zin" title="Acercar">+</button>
+    <button id="zout" title="Alejar">−</button>
+    <button id="zreset" title="Restablecer" style="font-size:15px">⟲</button>
+    <button id="togglepanel" class="panelbtn" title="Ocultar o mostrar la lista de conexiones">Ocultar lista ▶</button>
+  </div>
+  <div id="tip"></div>
+  <svg id="svg" viewBox="0 0 680 720" xmlns="http://www.w3.org/2000/svg">
+  <g id="scene">
+<rect x="0" y="0" width="680" height="720" rx="12" fill="#F1EEE8"/>
+<rect x="184" y="40" width="276" height="436" rx="12" fill="#5B2A86" stroke="#3B1857" stroke-width="2"/>
+<circle cx="200" cy="54" r="6" fill="#F1EEE8"/><circle cx="444" cy="54" r="6" fill="#F1EEE8"/><circle cx="200" cy="462" r="6" fill="#F1EEE8"/><circle cx="444" cy="462" r="6" fill="#F1EEE8"/>
+<rect x="286" y="46" width="72" height="18" rx="2" fill="#1B2430"/>
+<path d="M292 58 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h8" fill="none" stroke="#C9A64A" stroke-width="1.2"/>
+<rect x="286" y="64" width="72" height="64" rx="2" fill="#C9CDD2" stroke="#9AA0A6"/>
+<text class="ts" x="322" y="90" text-anchor="middle" fill="#2C2C2C">ESP32-S3</text>
+<text class="ts" x="322" y="106" text-anchor="middle" fill="#2C2C2C">WROOM-1</text>
+<rect x="296" y="334" width="40" height="44" rx="2" fill="#1A1A1A"/>
+<g fill="#B8B8B8"><rect x="290" y="338" width="6" height="3"/><rect x="290" y="346" width="6" height="3"/><rect x="290" y="354" width="6" height="3"/><rect x="290" y="362" width="6" height="3"/><rect x="290" y="370" width="6" height="3"/><rect x="336" y="338" width="6" height="3"/><rect x="336" y="346" width="6" height="3"/><rect x="336" y="354" width="6" height="3"/><rect x="336" y="362" width="6" height="3"/><rect x="336" y="370" width="6" height="3"/></g>
+<rect x="298" y="456" width="42" height="18" rx="5" fill="#A7ADB3" stroke="#6F757B"/><rect x="306" y="462" width="26" height="6" rx="3" fill="#3A3F44"/>
+<text class="ts" x="319" y="450" text-anchor="middle" fill="#E8E0F2">USB</text>
+<rect x="396" y="424" width="44" height="50" rx="3" fill="#1C1C1C"/><circle cx="418" cy="446" r="9" fill="#333"/>
+<rect x="222" y="418" width="24" height="24" rx="3" fill="#2B2B2B"/><circle cx="234" cy="430" r="7" fill="#111"/>
+<text class="ts" x="234" y="456" text-anchor="middle" fill="#E8E0F2">BOOT</text>
+<text class="ts" x="322" y="410" text-anchor="middle" fill="#E8E0F2">ESP32-S3 UNO</text>
+<rect x="190" y="60" width="12" height="328" fill="#151515"/>
+<rect x="442" y="60" width="12" height="130" fill="#151515"/>
+<rect x="442" y="220" width="12" height="174" fill="#151515"/>
+<g fill="#5A5A5A"><rect x="193" y="67" width="6" height="6"/><rect x="193" y="89" width="6" height="6"/><rect x="193" y="111" width="6" height="6"/><rect x="193" y="133" width="6" height="6"/><rect x="193" y="155" width="6" height="6"/><rect x="193" y="177" width="6" height="6"/><rect x="193" y="199" width="6" height="6"/><rect x="193" y="221" width="6" height="6"/><rect x="193" y="243" width="6" height="6"/><rect x="193" y="265" width="6" height="6"/><rect x="193" y="287" width="6" height="6"/><rect x="193" y="309" width="6" height="6"/><rect x="193" y="331" width="6" height="6"/><rect x="193" y="353" width="6" height="6"/><rect x="193" y="375" width="6" height="6"/>
+<rect x="445" y="67" width="6" height="6"/><rect x="445" y="89" width="6" height="6"/><rect x="445" y="111" width="6" height="6"/><rect x="445" y="133" width="6" height="6"/><rect x="445" y="155" width="6" height="6"/><rect x="445" y="177" width="6" height="6"/>
+<rect x="445" y="227" width="6" height="6"/><rect x="445" y="249" width="6" height="6"/><rect x="445" y="271" width="6" height="6"/><rect x="445" y="293" width="6" height="6"/><rect x="445" y="315" width="6" height="6"/><rect x="445" y="337" width="6" height="6"/><rect x="445" y="359" width="6" height="6"/><rect x="445" y="381" width="6" height="6"/></g>
+<g fill="#2A1240" stroke="#D4AF37" stroke-width="2"><circle cx="262" cy="136" r="5"/><circle cx="262" cy="158" r="5"/><circle cx="262" cy="180" r="5"/><circle cx="262" cy="202" r="5"/><circle cx="262" cy="224" r="5"/><circle cx="262" cy="246" r="5"/><circle cx="262" cy="268" r="5"/><circle cx="262" cy="290" r="5"/>
+<circle cx="360" cy="230" r="5"/><circle cx="360" cy="252" r="5"/><circle cx="360" cy="274" r="5"/><circle cx="360" cy="296" r="5"/><circle cx="360" cy="318" r="5"/></g>
+<g class="ts">
+<text x="206" y="74" fill="#E8E0F2">RXD</text><text x="206" y="96" fill="#E8E0F2">TXD</text><text x="206" y="118" fill="#BFF3F7">IO18</text><text x="206" y="140" fill="#BFF3F7">IO17</text><text x="206" y="162" fill="#E8E0F2">IO19</text><text x="206" y="184" fill="#E8E0F2">IO20</text><text x="206" y="206" fill="#E8E0F2">IO3</text><text x="206" y="228" fill="#E8E0F2">IO14</text><text x="206" y="250" fill="#E8E0F2">IO21</text><text x="206" y="272" fill="#E8E0F2">IO46</text><text x="206" y="294" fill="#E8E0F2">IO10</text><text x="206" y="316" fill="#E8E0F2">IO11</text><text x="206" y="338" fill="#E8E0F2">IO13</text><text x="206" y="360" fill="#E8E0F2">IO12</text><text x="206" y="382" fill="#FFFFFF">GND</text>
+<text x="272" y="140" fill="#FFD6E5">IO42</text><text x="272" y="162" fill="#FFD6E5">IO41</text><text x="272" y="184" fill="#E8E0F2">IO40</text><text x="272" y="206" fill="#E8E0F2">IO39</text><text x="272" y="228" fill="#E8E0F2">IO38</text><text x="272" y="250" fill="#E8E0F2">IO37</text><text x="272" y="272" fill="#E8E0F2">IO36</text><text x="272" y="294" fill="#E8E0F2">IO35</text>
+<text x="436" y="74" text-anchor="end" fill="#CDE4FA">IO4</text><text x="436" y="96" text-anchor="end" fill="#CDE4FA">IO5</text><text x="436" y="118" text-anchor="end" fill="#CDE4FA">IO6</text><text x="436" y="140" text-anchor="end" fill="#C8F0E2">IO7</text><text x="436" y="162" text-anchor="end" fill="#E8E0F2">IO1</text><text x="436" y="184" text-anchor="end" fill="#E8E0F2">IO2</text>
+<text x="436" y="234" text-anchor="end" fill="#E8E0F2">VIN</text><text x="436" y="256" text-anchor="end" fill="#FFFFFF">GND</text><text x="436" y="278" text-anchor="end" fill="#FFFFFF">GND</text><text x="436" y="300" text-anchor="end" fill="#E8E0F2">5V</text><text x="436" y="322" text-anchor="end" fill="#FFC9C9">3V3</text><text x="436" y="344" text-anchor="end" fill="#E8E0F2">RST</text><text x="436" y="366" text-anchor="end" fill="#FFE2B3">5V</text><text x="436" y="388" text-anchor="end" fill="#E8E0F2">IO0</text>
+<text x="350" y="234" text-anchor="end" fill="#E8E0F2">IO47</text><text x="350" y="256" text-anchor="end" fill="#E8E0F2">IO48</text><text x="350" y="278" text-anchor="end" fill="#C8F0E2">IO15</text><text x="350" y="300" text-anchor="end" fill="#C8F0E2">IO16</text><text x="350" y="322" text-anchor="end" fill="#E8E0F2">IO45</text>
+</g>
+<circle cx="575" cy="124" r="62" fill="#2B2F36" stroke="#15181C" stroke-width="2"/>
+<circle cx="575" cy="124" r="8" fill="#B8BDC2"/><circle cx="575" cy="124" r="3.5" fill="#111"/>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="551" cy="84" r="5"/><circle cx="575" cy="84" r="5"/><circle cx="599" cy="84" r="5"/><circle cx="551" cy="164" r="5"/><circle cx="575" cy="164" r="5"/><circle cx="599" cy="164" r="5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF">
+<text x="551" y="104">L/R</text><text x="575" y="104">WS</text><text x="601" y="104">SCK</text>
+<text x="551" y="152">SD</text><text x="575" y="152">VDD</text><text x="603" y="152">GND</text></g>
+<text class="th" x="648" y="200" text-anchor="end" fill="#2C2C2C">INMP441</text>
+<rect x="490" y="330" width="150" height="120" rx="8" fill="#6A2C91" stroke="#45195F" stroke-width="1.5"/>
+<text class="ts" x="500" y="352" fill="#FFFFFF">MAX98357A</text><text class="ts" x="500" y="370" fill="#E6D5F2">I2S Amp</text>
+<rect x="562" y="378" width="24" height="24" rx="2" fill="#151515"/>
+<g fill="#D9C27A"><rect x="596" y="384" width="12" height="6" rx="1"/><rect x="614" y="384" width="12" height="6" rx="1"/><rect x="510" y="384" width="12" height="6" rx="1"/></g>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="604" cy="344" r="5"/><circle cx="626" cy="344" r="5"/></g>
+<text class="ts" x="604" y="366" text-anchor="middle" fill="#FFFFFF">+</text><text class="ts" x="626" y="366" text-anchor="middle" fill="#FFFFFF">−</text>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="502" cy="440" r="5"/><circle cx="523" cy="440" r="5"/><circle cx="544" cy="440" r="5"/><circle cx="565" cy="440" r="5"/><circle cx="586" cy="440" r="5"/><circle cx="607" cy="440" r="5"/><circle cx="628" cy="440" r="5"/></g>
+<g class="ts" text-anchor="middle">
+<text x="502" y="428" fill="#FFFFFF">LRC</text><text x="544" y="428" fill="#FFFFFF">DIN</text><text x="586" y="428" fill="#FFFFFF">SD</text><text x="628" y="428" fill="#FFFFFF">Vin</text>
+<text x="523" y="414" fill="#E6D5F2">BCLK</text><text x="565" y="414" fill="#E6D5F2">GAIN</text><text x="607" y="414" fill="#E6D5F2">GND</text></g>
+<circle cx="615" cy="276" r="32" fill="#2B2B2B" stroke="#111" stroke-width="2"/><circle cx="615" cy="276" r="20" fill="#3C3C3C"/><circle cx="615" cy="276" r="7" fill="#1A1A1A"/>
+<text class="ts" x="568" y="280" text-anchor="end" fill="#444444">Bocina</text>
+<rect x="30" y="140" width="136" height="108" rx="6" fill="#1F4E9A" stroke="#123366" stroke-width="1.5"/>
+<rect x="40" y="166" width="116" height="66" rx="2" fill="#0B0B0B"/>
+<text class="ts" x="98" y="196" text-anchor="middle" fill="#7FB3E6">OLED 0.96"</text><text class="ts" x="98" y="214" text-anchor="middle" fill="#7FB3E6">128x64</text>
+<g fill="#D4AF37"><circle cx="52" cy="148" r="3.5"/><circle cx="78" cy="148" r="3.5"/><circle cx="104" cy="148" r="3.5"/><circle cx="130" cy="148" r="3.5"/></g>
+<g class="ts" text-anchor="middle" fill="#444444"><text x="52" y="262">GND</text><text x="80" y="262">VCC</text><text x="108" y="262">SCL</text><text x="136" y="262">SDA</text></g>
+
+<g id="servoL">
+<rect x="28" y="610" width="20" height="10" rx="2" fill="#2457B5"/><rect x="152" y="610" width="20" height="10" rx="2" fill="#2457B5"/>
+<rect x="40" y="606" width="120" height="54" rx="6" fill="#2D6CDF" stroke="#1B4A9E" stroke-width="1.5"/>
+<circle cx="132" cy="633" r="13" fill="#E9EDF2" stroke="#9AA3AD"/><rect x="104" y="629" width="56" height="8" rx="4" fill="#FFFFFF" stroke="#9AA3AD"/><circle cx="132" cy="633" r="3" fill="#555"/>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="60" cy="604" r="4.5"/><circle cx="80" cy="604" r="4.5"/><circle cx="100" cy="604" r="4.5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF"><text x="60" y="624">S</text><text x="80" y="624">+</text><text x="100" y="624">−</text></g>
+<text class="ts" x="72" y="650" text-anchor="middle" fill="#DCE8FF">SG90</text>
+<text class="th" x="100" y="680" text-anchor="middle" fill="#2C2C2C">Brazo IZQ</text>
+</g>
+<g id="servoR">
+<rect x="188" y="610" width="20" height="10" rx="2" fill="#2457B5"/><rect x="312" y="610" width="20" height="10" rx="2" fill="#2457B5"/>
+<rect x="200" y="606" width="120" height="54" rx="6" fill="#2D6CDF" stroke="#1B4A9E" stroke-width="1.5"/>
+<circle cx="292" cy="633" r="13" fill="#E9EDF2" stroke="#9AA3AD"/><rect x="264" y="629" width="56" height="8" rx="4" fill="#FFFFFF" stroke="#9AA3AD"/><circle cx="292" cy="633" r="3" fill="#555"/>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="220" cy="604" r="4.5"/><circle cx="240" cy="604" r="4.5"/><circle cx="260" cy="604" r="4.5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF"><text x="220" y="624">S</text><text x="240" y="624">+</text><text x="260" y="624">−</text></g>
+<text class="ts" x="232" y="650" text-anchor="middle" fill="#DCE8FF">SG90</text>
+<text class="th" x="260" y="680" text-anchor="middle" fill="#2C2C2C">Brazo DER</text>
+</g>
+<g id="caps">
+<rect x="133" y="572" width="14" height="18" rx="3" fill="#1E3F8A" stroke="#0F2550"/><rect x="133" y="585" width="14" height="5" fill="#C9D3E6"/>
+<text class="ts" x="152" y="585" fill="#1E3F8A">470µF</text>
+<rect x="293" y="572" width="14" height="18" rx="3" fill="#1E3F8A" stroke="#0F2550"/><rect x="293" y="585" width="14" height="5" fill="#C9D3E6"/>
+<text class="ts" x="312" y="585" fill="#1E3F8A">470µF</text>
+</g>
+<text class="th" x="430" y="640" fill="#2C2C2C">Servos con 5V de la placa</text>
+<text class="ts" x="430" y="658" fill="#666">+ 470µF por servo (franja = −)</text>
+<text class="ts" x="430" y="674" fill="#666">Usa cargador 5V · 2A o más</text>
+<text class="th" x="20" y="704" fill="#5B2A86">CYBORG</text><text class="ts" x="84" y="704" fill="#666">chica cyborg · XiaoZhi</text>
+
+<g id="wires" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+<circle class="dot" data-w="lr mgnd" cx="506" cy="220" r="4.5" fill="#2A2A2A"/>
+<circle class="dot" data-w="vdd ovcc" cx="478" cy="318" r="4.5" fill="#D93A3A"/>
+<circle class="dot" data-w="splusl splusr" cx="240" cy="564" r="4.5" fill="#EF9620"/>
+<circle class="dot" data-w="splusl capl" cx="140" cy="564" r="4.5" fill="#EF9620"/>
+<circle class="dot" data-w="splusl capr" cx="300" cy="564" r="4.5" fill="#EF9620"/>
+<circle class="dot" data-w="sminl sminr" cx="260" cy="596" r="4.5" fill="#2A2A2A"/>
+<circle class="dot" data-w="sminl capl" cx="140" cy="596" r="4.5" fill="#2A2A2A"/>
+<circle class="dot" data-w="sminl capr" cx="300" cy="596" r="4.5" fill="#2A2A2A"/>
+<circle class="dot" data-w="sminl sgnd" cx="340" cy="596" r="4.5" fill="#2A2A2A"/>
+<circle class="dot" data-w="ognd sgnd" cx="190" cy="378" r="4.5" fill="#2A2A2A"/>
+  </g>
+  </svg>
+</div>
+<aside id="panel">
+  <h1>CYBORG · ESP32-S3 UNO</h1>
+  <p>Pasa el ratón sobre un cable (o sobre la lista) para iluminarlo. Usa la rueda del ratón o los botones para hacer zoom y arrastra para moverte. Haz clic en un cable para dejarlo fijo; otro clic lo suelta.</p>
+  <div id="list"></div>
+  <div class="note"><b>Notas</b><br>• VCC de la pantalla y VDD del micrófono comparten el pin 3V3 (empalme o protoboard).<br>• L/R del micrófono va a GND.<br>• En el MAX98357A, GAIN y SD quedan sin conectar.<br>• INMP441 siempre a 3V3, nunca a 5V.<br>• <b>Servos:</b> toman 5V del pin 5V de la placa. Alimenta todo con un <b>cargador de 5V y 2 A o más</b> (no el USB de la computadora).<br>• <b>Capacitores:</b> un electrolítico de 470 µF (10 V o más) junto a cada servo, entre + y −. Patita larga a 5V, franja a GND. ¡Al revés puede reventar!<br>• Si el ESP32 se reinicia al mover los brazos, hace falta una fuente aparte de 5V (con GND común).<br>• Brazos: 0° = abajo, 180° = arriba. Monta los brazos con los servos en 0°.<br>• Cable del servo: naranja = S (señal), rojo = +, café = −.<br>• Firmware: CYBORG (XiaoZhi bread-compact-wifi-128x64 + brazos) · se despierta con "Hi Chi" o el botón BOOT.</div>
+</aside>
+<script>
+const C={v3:"#D93A3A",v5:"#EF9620",gnd:"#2A2A2A",mic:"#2F7FD6",amp:"#1C9A6A",oled:"#D4537E",servo:"#0FA3B1",cap:"#1E3F8A"};
+const W=[
+ {id:"ws",g:"Micrófono INMP441",c:C.mic,t:"IO4 → WS",d:"M452 70H478V48H575V79"},
+ {id:"sck",g:"Micrófono INMP441",c:C.mic,t:"IO5 → SCK",d:"M452 92H470V40H599V79"},
+ {id:"sd",g:"Micrófono INMP441",c:C.mic,t:"IO6 → SD",d:"M452 114H492V204H551V169"},
+ {id:"vdd",g:"Micrófono INMP441",c:C.v3,t:"3V3 → VDD",d:"M575 169V212H484V318H452"},
+ {id:"mgnd",g:"Micrófono INMP441",c:C.gnd,t:"GND → GND",d:"M599 169V220H470V252H452"},
+ {id:"lr",g:"Micrófono INMP441",c:C.gnd,t:"L/R → GND",d:"M551 79V64H506V220"},
+ {id:"din",g:"Amplificador MAX98357A",c:C.amp,t:"IO7 → DIN",d:"M452 136H476V486H544V445"},
+ {id:"bclk",g:"Amplificador MAX98357A",c:C.amp,t:"IO15 → BCLK",d:"M364 274H392V514H523V445"},
+ {id:"lrc",g:"Amplificador MAX98357A",c:C.amp,t:"IO16 → LRC",d:"M364 296H386V522H502V445"},
+ {id:"vin",g:"Amplificador MAX98357A",c:C.v5,t:"5V → Vin",d:"M452 362H456V502H628V445"},
+ {id:"agnd",g:"Amplificador MAX98357A",c:C.gnd,t:"GND → GND",d:"M452 274H464V494H607V445"},
+ {id:"spkp",g:"Amplificador MAX98357A",c:C.v3,t:"+ → Bocina +",d:"M604 339V306"},
+ {id:"spkn",g:"Amplificador MAX98357A",c:C.gnd,t:"− → Bocina −",d:"M626 339V300"},
+ {id:"scl",g:"Pantalla OLED",c:C.oled,t:"IO42 → SCL",d:"M104 144V56H262V131"},
+ {id:"sda",g:"Pantalla OLED",c:C.oled,t:"IO41 → SDA",d:"M130 144V62H244V158H257"},
+ {id:"ognd",g:"Pantalla OLED",c:C.gnd,t:"GND (izquierda) → GND",d:"M52 144V118H32V378H190"},
+ {id:"ovcc",g:"Pantalla OLED",c:C.v3,t:"3V3 → VCC",d:"M78 144V110H20V540H478V318"},
+ {id:"sigl",g:"Servos (brazos)",c:C.servo,t:"IO17 → Señal brazo IZQ",d:"M190 136H168V556H60V600"},
+ {id:"sigr",g:"Servos (brazos)",c:C.servo,t:"IO18 → Señal brazo DER",d:"M190 114H174V548H220V600"},
+ {id:"splusl",g:"Servos (brazos)",c:C.v5,t:"5V placa → + brazo IZQ",d:"M80 600V564H468V296H452"},
+ {id:"splusr",g:"Servos (brazos)",c:C.v5,t:"5V placa → + brazo DER",d:"M240 600V564"},
+ {id:"sminl",g:"Servos (brazos)",c:C.gnd,t:"GND → − brazo IZQ",d:"M100 600V596H340"},
+ {id:"sminr",g:"Servos (brazos)",c:C.gnd,t:"GND → − brazo DER",d:"M260 600V596"},
+ {id:"sgnd",g:"Servos (brazos)",c:C.gnd,t:"− servos → GND ESP32",d:"M340 596V530H181V378H190"},
+ {id:"capl",g:"Capacitores 470µF",c:C.cap,t:"Capacitor brazo IZQ → + a 5V, franja (−) a GND",d:"M140 564V572M140 590V596"},
+ {id:"capr",g:"Capacitores 470µF",c:C.cap,t:"Capacitor brazo DER → + a 5V, franja (−) a GND",d:"M300 564V572M300 590V596"}
+];
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById("svg"),wg=document.getElementById("wires"),list=document.getElementById("list"),tip=document.getElementById("tip");
+let pinned=null;
+function setOn(id){
+  svg.classList.toggle("hovering",!!id);
+  document.querySelectorAll(".wire").forEach(e=>e.classList.toggle("on",e.dataset.id===id));
+  document.querySelectorAll(".item").forEach(e=>e.classList.toggle("on",e.dataset.id===id));
+  document.querySelectorAll(".dot").forEach(e=>e.classList.toggle("on",!!id&&e.dataset.w.split(" ").includes(id)));
+  if(id){const g=document.querySelector('.wire[data-id="'+id+'"]');g.parentNode.appendChild(g);}
+}
+let lastG="";
+W.forEach(w=>{
+  const g=document.createElementNS(NS,"g");g.classList.add("wire");g.dataset.id=w.id;g.style.color=w.c;
+  const v=document.createElementNS(NS,"path");v.setAttribute("d",w.d);v.setAttribute("stroke",w.c);v.setAttribute("stroke-width","3.2");v.classList.add("vis");
+  const h=document.createElementNS(NS,"path");h.setAttribute("d",w.d);h.classList.add("hit");
+  g.append(v,h);wg.appendChild(g);
+  g.addEventListener("mouseenter",()=>{if(!pinned)setOn(w.id);tip.textContent=w.g+": "+w.t;tip.style.display="block"});
+  g.addEventListener("mousemove",e=>{const r=stage.getBoundingClientRect();tip.style.left=(e.clientX-r.left+14)+"px";tip.style.top=(e.clientY-r.top+14)+"px"});
+  g.addEventListener("mouseleave",()=>{if(!pinned)setOn(null);tip.style.display="none"});
+  g.addEventListener("click",e=>{e.stopPropagation();pinned=pinned===w.id?null:w.id;setOn(pinned||w.id)});
+  if(w.g!==lastG){const h2=document.createElement("h2");h2.textContent=w.g;list.appendChild(h2);lastG=w.g}
+  const it=document.createElement("div");it.className="item";it.dataset.id=w.id;
+  it.innerHTML='<span class="chip" style="background:'+w.c+'"></span><b>'+w.t.split(" → ")[0]+'</b> → '+w.t.split(" → ")[1];
+  it.addEventListener("mouseenter",()=>{if(!pinned)setOn(w.id)});
+  it.addEventListener("mouseleave",()=>{if(!pinned)setOn(null)});
+  it.addEventListener("click",()=>{pinned=pinned===w.id?null:w.id;setOn(pinned)});
+  list.appendChild(it);
+});
+/* zoom y desplazamiento */
+const stage=document.getElementById("stage"),base={x:0,y:0,w:680,h:720};let vb={...base};
+function apply(){svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h)}
+function toSvg(cx,cy){const r=svg.getBoundingClientRect();const s=Math.max(vb.w/r.width,vb.h/r.height);const ox=(r.width*s-vb.w)/2,oy=(r.height*s-vb.h)/2;return{x:vb.x-ox+(cx-r.left)*s,y:vb.y-oy+(cy-r.top)*s}}
+function zoom(f,cx,cy){const r=svg.getBoundingClientRect();if(cx===undefined){cx=r.left+r.width/2;cy=r.top+r.height/2}
+  const p=toSvg(cx,cy);const nw=Math.min(Math.max(vb.w*f,60),2000);const k=nw/vb.w;
+  vb={x:p.x-(p.x-vb.x)*k,y:p.y-(p.y-vb.y)*k,w:nw,h:vb.h*k};apply()}
+stage.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+document.getElementById("zin").onclick=()=>zoom(1/1.3);
+document.getElementById("zout").onclick=()=>zoom(1.3);
+document.getElementById("zreset").onclick=()=>{vb={...base};apply()};
+const pts=new Map();let last=null,pinch=null,moved=false;
+stage.addEventListener("pointerdown",e=>{if(e.target.closest("#tools"))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  if(pts.size===1){last={x:e.clientX,y:e.clientY};stage.classList.add("drag")}
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+stage.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=true;return}
+  if(pts.size===1&&last){const r=svg.getBoundingClientRect();const s=Math.max(vb.w/r.width,vb.h/r.height);const dx=e.clientX-last.x,dy=e.clientY-last.y;
+    if(Math.abs(dx)+Math.abs(dy)>2)moved=true;vb.x-=dx*s;vb.y-=dy*s;last={x:e.clientX,y:e.clientY};apply();if(moved)stage.setPointerCapture(e.pointerId)}});
+function up(e){pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0){last=null;stage.classList.remove("drag")}}
+stage.addEventListener("pointerup",up);stage.addEventListener("pointercancel",up);
+svg.addEventListener("click",e=>{if(!moved&&!e.target.closest(".wire")&&pinned){pinned=null;setOn(null)}});
+/* ocultar / mostrar la lista de conexiones */
+const tbtn=document.getElementById("togglepanel");
+function setPanel(hidden){document.body.classList.toggle("nopanel",hidden);tbtn.textContent=hidden?"◀ Mostrar lista":"Ocultar lista ▶";try{localStorage.setItem("diagPanelHidden",hidden?"1":"0")}catch(e){}}
+tbtn.onclick=()=>setPanel(!document.body.classList.contains("nopanel"));
+try{setPanel(localStorage.getItem("diagPanelHidden")==="1")}catch(e){setPanel(false)}
+</script>
+</body>
+</html>

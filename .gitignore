@@ -1,0 +1,12 @@
+# Imagen de referencia con derechos de autor (no se publica)
+istockphoto-*.jpg
+
+# Diagrama de texto viejo (usaba fuente aparte); el vigente es el .html
+DIAGRAMA_CIBORD.txt
+
+# Archivos de compilacion
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
