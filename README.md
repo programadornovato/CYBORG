@@ -42,6 +42,17 @@ Chica cyborg con inteligencia artificial basada en **[XiaoZhi ESP32](https://git
 
 > ⚠️ Si la pantalla no prende y sale `i2c transaction failed`, **cambia los cables dupont**: un cable flojo fue el culpable en este proyecto.
 
+## ✂️ Plantilla para imprimir (cara, brazos y torso)
+
+**[`CYBORG_plantilla.pdf`](CYBORG_plantilla.pdf)**: una hoja tamaño carta con la cara (marco para la OLED), 2 brazos para los servos (+ repuesto) y el torso, estilo maid negro y morado.
+
+[![Plantilla](plantilla-preview.png)](CYBORG_plantilla.pdf)
+
+1. Imprime al **100 %** (tamaño real): la barra debe medir 50 mm.
+2. Pega la hoja en cartulina y recorta. Recorta también los huecos rojos.
+3. Centra el hueco de la cara sobre la parte que se **ilumina** de la pantalla.
+4. La cruz del hombro va en el tornillo del cuerno del servo; en reposo los brazos van **hacia abajo**.
+
 ## ⚡ Grabar el firmware (sin instalar nada)
 
 1. Abre **https://esptool.spacehuhn.com** (Chrome o Edge) y pulsa **Connect**.
