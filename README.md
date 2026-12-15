@@ -31,6 +31,8 @@ Chica cyborg con inteligencia artificial basada en **[XiaoZhi ESP32](https://git
 
 👉 **[Abrir el diagrama interactivo](https://programadornovato.github.io/CYBORG/Diagrama%20CYBORG%20ESP32-S3.html)** (pasa el ratón sobre un cable para iluminarlo). También puedes descargar [`Diagrama CYBORG ESP32-S3.html`](Diagrama%20CYBORG%20ESP32-S3.html) y abrirlo en tu navegador.
 
+🎬 **[Ver presentación animada](https://programadornovato.github.io/CYBORG/Presentacion%20CYBORG%20ESP32-S3.html)**: las conexiones paso a paso (ESP32-S3 → OLED → micrófono → amplificador → servos). Presiona **ENTER** o da clic para avanzar, **←** para regresar, **rueda** para zoom, **F** pantalla completa.
+
 | Componente | Pin | ESP32-S3 |
 |---|---|---|
 | **OLED** | SDA / SCL / VCC / GND | GPIO41 / GPIO42 / 3V3 / GND |

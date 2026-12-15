@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYBORG · Presentación de conexiones</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+    background:radial-gradient(ellipse at 40% 40%,#1a1d3d 0%,#0b0d1c 55%,#05060d 100%);cursor:pointer;user-select:none}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(120,130,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,130,255,.06) 1px,transparent 1px);
+    background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+  #wrap{display:flex;height:100vh;position:relative}
+  #svg{flex:1;min-width:0;height:100%;display:block;overflow:hidden}
+  .ts{font-size:12px}
+  .th{font-size:14px;font-weight:600}
+
+  /* componentes */
+  .comp{opacity:0;transform:scale(.75) translateY(14px);transform-box:fill-box;transform-origin:center;
+    transition:opacity .6s ease,transform .9s cubic-bezier(.2,1.5,.4,1),filter .8s ease}
+  .comp.show{opacity:1;transform:none}
+  .comp.flash{filter:drop-shadow(0 0 10px #9b7bff) drop-shadow(0 0 22px #6a4cff)}
+
+  /* cables */
+  .wire{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  .wg .hit{fill:none;stroke:transparent;stroke-width:16;cursor:crosshair}
+  .wg .wire{transition:stroke-width .15s}
+  #flows,#fx,#dots{pointer-events:none}
+  #tip{position:fixed;pointer-events:none;background:rgba(10,12,28,.92);border:1px solid rgba(255,255,255,.25);color:#fff;
+    padding:8px 12px;border-radius:10px;font-size:15px;white-space:nowrap;display:none;z-index:7;box-shadow:0 0 14px rgba(0,0,0,.5)}
+  #tip b{font-weight:700}
+  #conns li.hl{background:rgba(255,255,255,.08);border-radius:8px}
+  #conns li{border-radius:8px;padding-left:6px}
+  .flow{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:3 16;opacity:.75;animation:flow 1.1s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-19}}
+  .spark{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px currentColor)}
+  .ring{fill:none;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ring 1.4s ease-out forwards}
+  @keyframes ring{0%{transform:scale(.4);opacity:1}100%{transform:scale(2.6);opacity:0}}
+  .dot{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+
+  /* panel de texto */
+  #cap{width:380px;padding:56px 34px 80px 10px;display:flex;flex-direction:column;justify-content:center}
+  #stepnum{font-size:13px;letter-spacing:.25em;color:#8f86ff;text-transform:uppercase;font-weight:700;opacity:0;transition:opacity .5s}
+  #ttl{font-size:34px;line-height:1.1;margin:10px 0 8px;font-weight:800;opacity:0;transform:translateY(12px);transition:all .6s}
+  #sub{font-size:17px;color:#b9bce0;margin:0 0 22px;line-height:1.4;opacity:0;transform:translateY(12px);transition:all .6s .1s}
+  .in #stepnum,.in #ttl,.in #sub{opacity:1;transform:none}
+  #conns{list-style:none;margin:0;padding:0}
+  #conns li{display:flex;align-items:center;gap:12px;font-size:17px;padding:7px 0;opacity:0;transform:translateX(-16px);transition:all .45s}
+  #conns li.in{opacity:1;transform:none}
+  #conns .chip{width:26px;height:7px;border-radius:4px;flex:none;box-shadow:0 0 8px currentColor}
+  #conns b{font-weight:700}
+
+  /* portada */
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s;z-index:5}
+  #intro.hide{opacity:0;pointer-events:none}
+  #intro .k{font-size:14px;letter-spacing:.4em;color:#8f86ff;font-weight:700}
+  #intro h1{font-size:76px;margin:10px 0 6px;font-weight:900;letter-spacing:.04em;
+    background:linear-gradient(90deg,#ff5c9e,#9b7bff,#19d3e6);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(155,123,255,.5))}
+  #intro p{font-size:22px;color:#c9cbee;margin:0}
+  #intro .press{margin-top:46px;font-size:16px;color:#fff;padding:12px 26px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;animation:blink 1.6s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.35}}
+
+  #prog{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:9px;z-index:6}
+  #prog i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2);transition:all .3s}
+  #prog i.on{background:#9b7bff;box-shadow:0 0 10px #9b7bff;width:26px;border-radius:5px}
+  #hint{position:fixed;bottom:18px;right:22px;font-size:12px;color:rgba(255,255,255,.4);z-index:6}
+  body.clean #hint,body.clean #prog{display:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+<svg id="svg" viewBox="0 0 680 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+<g id="scene">
+
+<!-- ===== ESP32-S3 ===== -->
+<g id="c-board" class="comp">
+<rect x="184" y="40" width="276" height="436" rx="12" fill="#5B2A86" stroke="#3B1857" stroke-width="2"/>
+<circle cx="200" cy="54" r="6" fill="#0b0d1c"/><circle cx="444" cy="54" r="6" fill="#0b0d1c"/><circle cx="200" cy="462" r="6" fill="#0b0d1c"/><circle cx="444" cy="462" r="6" fill="#0b0d1c"/>
+<rect x="286" y="46" width="72" height="18" rx="2" fill="#1B2430"/>
+<path d="M292 58 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h8" fill="none" stroke="#C9A64A" stroke-width="1.2"/>
+<rect x="286" y="64" width="72" height="64" rx="2" fill="#C9CDD2" stroke="#9AA0A6"/>
+<text class="ts" x="322" y="90" text-anchor="middle" fill="#2C2C2C">ESP32-S3</text>
+<text class="ts" x="322" y="106" text-anchor="middle" fill="#2C2C2C">WROOM-1</text>
+<rect x="296" y="334" width="40" height="44" rx="2" fill="#1A1A1A"/>
+<g fill="#B8B8B8"><rect x="290" y="338" width="6" height="3"/><rect x="290" y="346" width="6" height="3"/><rect x="290" y="354" width="6" height="3"/><rect x="290" y="362" width="6" height="3"/><rect x="290" y="370" width="6" height="3"/><rect x="336" y="338" width="6" height="3"/><rect x="336" y="346" width="6" height="3"/><rect x="336" y="354" width="6" height="3"/><rect x="336" y="362" width="6" height="3"/><rect x="336" y="370" width="6" height="3"/></g>
+<rect x="298" y="456" width="42" height="18" rx="5" fill="#A7ADB3" stroke="#6F757B"/><rect x="306" y="462" width="26" height="6" rx="3" fill="#3A3F44"/>
+<text class="ts" x="319" y="450" text-anchor="middle" fill="#E8E0F2">USB</text>
+<rect x="396" y="424" width="44" height="50" rx="3" fill="#1C1C1C"/><circle cx="418" cy="446" r="9" fill="#333"/>
+<rect x="222" y="418" width="24" height="24" rx="3" fill="#2B2B2B"/><circle cx="234" cy="430" r="7" fill="#111"/>
+<text class="ts" x="234" y="456" text-anchor="middle" fill="#E8E0F2">BOOT</text>
+<text class="ts" x="322" y="410" text-anchor="middle" fill="#E8E0F2">ESP32-S3 UNO</text>
+<rect x="190" y="60" width="12" height="328" fill="#151515"/>
+<rect x="442" y="60" width="12" height="130" fill="#151515"/>
+<rect x="442" y="220" width="12" height="174" fill="#151515"/>
+<g fill="#5A5A5A"><rect x="193" y="67" width="6" height="6"/><rect x="193" y="89" width="6" height="6"/><rect x="193" y="111" width="6" height="6"/><rect x="193" y="133" width="6" height="6"/><rect x="193" y="155" width="6" height="6"/><rect x="193" y="177" width="6" height="6"/><rect x="193" y="199" width="6" height="6"/><rect x="193" y="221" width="6" height="6"/><rect x="193" y="243" width="6" height="6"/><rect x="193" y="265" width="6" height="6"/><rect x="193" y="287" width="6" height="6"/><rect x="193" y="309" width="6" height="6"/><rect x="193" y="331" width="6" height="6"/><rect x="193" y="353" width="6" height="6"/><rect x="193" y="375" width="6" height="6"/>
+<rect x="445" y="67" width="6" height="6"/><rect x="445" y="89" width="6" height="6"/><rect x="445" y="111" width="6" height="6"/><rect x="445" y="133" width="6" height="6"/><rect x="445" y="155" width="6" height="6"/><rect x="445" y="177" width="6" height="6"/>
+<rect x="445" y="227" width="6" height="6"/><rect x="445" y="249" width="6" height="6"/><rect x="445" y="271" width="6" height="6"/><rect x="445" y="293" width="6" height="6"/><rect x="445" y="315" width="6" height="6"/><rect x="445" y="337" width="6" height="6"/><rect x="445" y="359" width="6" height="6"/><rect x="445" y="381" width="6" height="6"/></g>
+<g fill="#2A1240" stroke="#D4AF37" stroke-width="2"><circle cx="262" cy="136" r="5"/><circle cx="262" cy="158" r="5"/><circle cx="262" cy="180" r="5"/><circle cx="262" cy="202" r="5"/><circle cx="262" cy="224" r="5"/><circle cx="262" cy="246" r="5"/><circle cx="262" cy="268" r="5"/><circle cx="262" cy="290" r="5"/>
+<circle cx="360" cy="230" r="5"/><circle cx="360" cy="252" r="5"/><circle cx="360" cy="274" r="5"/><circle cx="360" cy="296" r="5"/><circle cx="360" cy="318" r="5"/></g>
+<g class="ts">
+<text x="206" y="74" fill="#E8E0F2">RXD</text><text x="206" y="96" fill="#E8E0F2">TXD</text><text x="206" y="118" fill="#BFF3F7">IO18</text><text x="206" y="140" fill="#BFF3F7">IO17</text><text x="206" y="162" fill="#E8E0F2">IO19</text><text x="206" y="184" fill="#E8E0F2">IO20</text><text x="206" y="206" fill="#E8E0F2">IO3</text><text x="206" y="228" fill="#E8E0F2">IO14</text><text x="206" y="250" fill="#E8E0F2">IO21</text><text x="206" y="272" fill="#E8E0F2">IO46</text><text x="206" y="294" fill="#E8E0F2">IO10</text><text x="206" y="316" fill="#E8E0F2">IO11</text><text x="206" y="338" fill="#E8E0F2">IO13</text><text x="206" y="360" fill="#E8E0F2">IO12</text><text x="206" y="382" fill="#FFFFFF">GND</text>
+<text x="272" y="140" fill="#FFD6E5">IO42</text><text x="272" y="162" fill="#FFD6E5">IO41</text><text x="272" y="184" fill="#E8E0F2">IO40</text><text x="272" y="206" fill="#E8E0F2">IO39</text><text x="272" y="228" fill="#E8E0F2">IO38</text><text x="272" y="250" fill="#E8E0F2">IO37</text><text x="272" y="272" fill="#E8E0F2">IO36</text><text x="272" y="294" fill="#E8E0F2">IO35</text>
+<text x="436" y="74" text-anchor="end" fill="#CDE4FA">IO4</text><text x="436" y="96" text-anchor="end" fill="#CDE4FA">IO5</text><text x="436" y="118" text-anchor="end" fill="#CDE4FA">IO6</text><text x="436" y="140" text-anchor="end" fill="#C8F0E2">IO7</text><text x="436" y="162" text-anchor="end" fill="#E8E0F2">IO1</text><text x="436" y="184" text-anchor="end" fill="#E8E0F2">IO2</text>
+<text x="436" y="234" text-anchor="end" fill="#E8E0F2">VIN</text><text x="436" y="256" text-anchor="end" fill="#FFFFFF">GND</text><text x="436" y="278" text-anchor="end" fill="#FFFFFF">GND</text><text x="436" y="300" text-anchor="end" fill="#E8E0F2">5V</text><text x="436" y="322" text-anchor="end" fill="#FFC9C9">3V3</text><text x="436" y="344" text-anchor="end" fill="#E8E0F2">RST</text><text x="436" y="366" text-anchor="end" fill="#FFE2B3">5V</text><text x="436" y="388" text-anchor="end" fill="#E8E0F2">IO0</text>
+<text x="350" y="234" text-anchor="end" fill="#E8E0F2">IO47</text><text x="350" y="256" text-anchor="end" fill="#E8E0F2">IO48</text><text x="350" y="278" text-anchor="end" fill="#C8F0E2">IO15</text><text x="350" y="300" text-anchor="end" fill="#C8F0E2">IO16</text><text x="350" y="322" text-anchor="end" fill="#E8E0F2">IO45</text>
+</g>
+</g>
+
+<!-- ===== OLED ===== -->
+<g id="c-oled" class="comp">
+<rect x="30" y="140" width="136" height="108" rx="6" fill="#1F4E9A" stroke="#123366" stroke-width="1.5"/>
+<rect x="40" y="166" width="116" height="66" rx="2" fill="#0B0B0B"/>
+<text class="ts" x="98" y="196" text-anchor="middle" fill="#7FB3E6">OLED 0.96"</text><text class="ts" x="98" y="214" text-anchor="middle" fill="#7FB3E6">128x64</text>
+<g fill="#D4AF37"><circle cx="52" cy="148" r="3.5"/><circle cx="78" cy="148" r="3.5"/><circle cx="104" cy="148" r="3.5"/><circle cx="130" cy="148" r="3.5"/></g>
+<g class="ts" text-anchor="middle" fill="#C9CCE0"><text x="52" y="262">GND</text><text x="80" y="262">VCC</text><text x="108" y="262">SCL</text><text x="136" y="262">SDA</text></g>
+</g>
+
+<!-- ===== MICROFONO ===== -->
+<g id="c-mic" class="comp">
+<circle cx="575" cy="124" r="62" fill="#2B2F36" stroke="#15181C" stroke-width="2"/>
+<circle cx="575" cy="124" r="8" fill="#B8BDC2"/><circle cx="575" cy="124" r="3.5" fill="#111"/>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="551" cy="84" r="5"/><circle cx="575" cy="84" r="5"/><circle cx="599" cy="84" r="5"/><circle cx="551" cy="164" r="5"/><circle cx="575" cy="164" r="5"/><circle cx="599" cy="164" r="5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF">
+<text x="551" y="104">L/R</text><text x="575" y="104">WS</text><text x="601" y="104">SCK</text>
+<text x="551" y="152">SD</text><text x="575" y="152">VDD</text><text x="603" y="152">GND</text></g>
+<text class="th" x="648" y="200" text-anchor="end" fill="#EDEBFF">INMP441</text>
+</g>
+
+<!-- ===== AMPLIFICADOR + BOCINA ===== -->
+<g id="c-amp" class="comp">
+<rect x="490" y="330" width="150" height="120" rx="8" fill="#6A2C91" stroke="#45195F" stroke-width="1.5"/>
+<text class="ts" x="500" y="352" fill="#FFFFFF">MAX98357A</text><text class="ts" x="500" y="370" fill="#E6D5F2">I2S Amp</text>
+<rect x="562" y="378" width="24" height="24" rx="2" fill="#151515"/>
+<g fill="#D9C27A"><rect x="596" y="384" width="12" height="6" rx="1"/><rect x="614" y="384" width="12" height="6" rx="1"/><rect x="510" y="384" width="12" height="6" rx="1"/></g>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="604" cy="344" r="5"/><circle cx="626" cy="344" r="5"/></g>
+<text class="ts" x="604" y="366" text-anchor="middle" fill="#FFFFFF">+</text><text class="ts" x="626" y="366" text-anchor="middle" fill="#FFFFFF">−</text>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="502" cy="440" r="5"/><circle cx="523" cy="440" r="5"/><circle cx="544" cy="440" r="5"/><circle cx="565" cy="440" r="5"/><circle cx="586" cy="440" r="5"/><circle cx="607" cy="440" r="5"/><circle cx="628" cy="440" r="5"/></g>
+<g class="ts" text-anchor="middle">
+<text x="502" y="428" fill="#FFFFFF">LRC</text><text x="544" y="428" fill="#FFFFFF">DIN</text><text x="586" y="428" fill="#FFFFFF">SD</text><text x="628" y="428" fill="#FFFFFF">Vin</text>
+<text x="523" y="414" fill="#E6D5F2">BCLK</text><text x="565" y="414" fill="#E6D5F2">GAIN</text><text x="607" y="414" fill="#E6D5F2">GND</text></g>
+</g>
+<g id="c-spk" class="comp">
+<circle cx="615" cy="276" r="32" fill="#2B2B2B" stroke="#111" stroke-width="2"/><circle cx="615" cy="276" r="20" fill="#3C3C3C"/><circle cx="615" cy="276" r="7" fill="#1A1A1A"/>
+<text class="ts" x="568" y="280" text-anchor="end" fill="#C9CCE0">Bocina</text>
+</g>
+
+<!-- ===== SERVO IZQUIERDO ===== -->
+<g id="c-servoL" class="comp">
+<rect x="28" y="610" width="20" height="10" rx="2" fill="#2457B5"/><rect x="152" y="610" width="20" height="10" rx="2" fill="#2457B5"/>
+<rect x="40" y="606" width="120" height="54" rx="6" fill="#2D6CDF" stroke="#1B4A9E" stroke-width="1.5"/>
+<g class="horn" style="transform-box:fill-box;transform-origin:22% 50%"><circle cx="132" cy="633" r="13" fill="#E9EDF2" stroke="#9AA3AD"/><rect x="104" y="629" width="56" height="8" rx="4" fill="#FFFFFF" stroke="#9AA3AD"/><circle cx="132" cy="633" r="3" fill="#555"/></g>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="60" cy="604" r="4.5"/><circle cx="80" cy="604" r="4.5"/><circle cx="100" cy="604" r="4.5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF"><text x="60" y="624">S</text><text x="80" y="624">+</text><text x="100" y="624">−</text></g>
+<text class="ts" x="72" y="650" text-anchor="middle" fill="#DCE8FF">SG90</text>
+<text class="th" x="100" y="680" text-anchor="middle" fill="#EDEBFF">Brazo IZQ</text>
+</g>
+<g id="c-capL" class="comp">
+<rect x="133" y="572" width="14" height="18" rx="3" fill="#1E3F8A" stroke="#6F9BFF"/><rect x="133" y="585" width="14" height="5" fill="#C9D3E6"/>
+<text class="ts" x="152" y="585" fill="#8FB0FF">470µF</text>
+</g>
+
+<!-- ===== SERVO DERECHO ===== -->
+<g id="c-servoR" class="comp">
+<rect x="188" y="610" width="20" height="10" rx="2" fill="#2457B5"/><rect x="312" y="610" width="20" height="10" rx="2" fill="#2457B5"/>
+<rect x="200" y="606" width="120" height="54" rx="6" fill="#2D6CDF" stroke="#1B4A9E" stroke-width="1.5"/>
+<circle cx="292" cy="633" r="13" fill="#E9EDF2" stroke="#9AA3AD"/><rect x="264" y="629" width="56" height="8" rx="4" fill="#FFFFFF" stroke="#9AA3AD"/><circle cx="292" cy="633" r="3" fill="#555"/>
+<g fill="#C8CCD0" stroke="#8E959C" stroke-width="1"><circle cx="220" cy="604" r="4.5"/><circle cx="240" cy="604" r="4.5"/><circle cx="260" cy="604" r="4.5"/></g>
+<g class="ts" text-anchor="middle" fill="#FFFFFF"><text x="220" y="624">S</text><text x="240" y="624">+</text><text x="260" y="624">−</text></g>
+<text class="ts" x="232" y="650" text-anchor="middle" fill="#DCE8FF">SG90</text>
+<text class="th" x="260" y="680" text-anchor="middle" fill="#EDEBFF">Brazo DER</text>
+</g>
+<g id="c-capR" class="comp">
+<rect x="293" y="572" width="14" height="18" rx="3" fill="#1E3F8A" stroke="#6F9BFF"/><rect x="293" y="585" width="14" height="5" fill="#C9D3E6"/>
+<text class="ts" x="312" y="585" fill="#8FB0FF">470µF</text>
+</g>
+
+<g id="c-end" class="comp">
+<text class="th" x="430" y="640" fill="#EDEBFF">Servos con 5V de la placa</text>
+<text class="ts" x="430" y="658" fill="#A8ADC8">+ 470µF por servo (franja = −)</text>
+<text class="ts" x="430" y="674" fill="#A8ADC8">Usa cargador 5V · 2A o más</text>
+</g>
+
+<g id="wires"></g>
+<g id="flows"></g>
+<g id="dots"></g>
+<g id="fx"></g>
+</g>
+</svg>
+
+<aside id="cap">
+  <div id="stepnum"></div>
+  <h1 id="ttl"></h1>
+  <p id="sub"></p>
+  <ul id="conns"></ul>
+</aside>
+</div>
+
+<div id="intro">
+  <div class="k">TUTORIAL · ESP32-S3 + IA</div>
+  <h1>CYBORG</h1>
+  <p>Cómo se conecta Chi, paso a paso</p>
+  <div class="press">Presiona ENTER ▶</div>
+</div>
+<div id="tip"></div>
+<div id="prog"></div>
+<div id="hint">ENTER / clic ▶ siguiente · ← atrás · rueda = zoom · arrastrar = mover · 0 = vista normal · F pantalla completa · H ocultar ayuda</div>
+
+<script>
+const C={v3:"#FF5A5A",v5:"#FFA62B",gnd:"#AEB6CC",mic:"#3D9BFF",amp:"#22D39A",oled:"#FF5C9E",servo:"#19D3E6",cap:"#6F9BFF"};
+const W={
+ scl:{c:C.oled,t:["IO42","SCL"],d:"M104 144V56H262V131"},
+ sda:{c:C.oled,t:["IO41","SDA"],d:"M130 144V62H244V158H257"},
+ ognd:{c:C.gnd,t:["GND","GND"],d:"M52 144V118H32V378H190"},
+ ovcc:{c:C.v3,t:["3V3","VCC"],d:"M78 144V110H20V540H478V318"},
+ ws:{c:C.mic,t:["IO4","WS"],d:"M452 70H478V48H575V79"},
+ sck:{c:C.mic,t:["IO5","SCK"],d:"M452 92H470V40H599V79"},
+ sd:{c:C.mic,t:["IO6","SD"],d:"M452 114H492V204H551V169"},
+ vdd:{c:C.v3,t:["3V3","VDD"],d:"M575 169V212H484V318H452"},
+ mgnd:{c:C.gnd,t:["GND","GND"],d:"M599 169V220H470V252H452"},
+ lr:{c:C.gnd,t:["L/R","GND"],d:"M551 79V64H506V220"},
+ din:{c:C.amp,t:["IO7","DIN"],d:"M452 136H476V486H544V445"},
+ bclk:{c:C.amp,t:["IO15","BCLK"],d:"M364 274H392V514H523V445"},
+ lrc:{c:C.amp,t:["IO16","LRC"],d:"M364 296H386V522H502V445"},
+ vin:{c:C.v5,t:["5V","Vin"],d:"M452 362H456V502H628V445"},
+ agnd:{c:C.gnd,t:["GND","GND"],d:"M452 274H464V494H607V445"},
+ spkp:{c:C.v3,t:["+","Bocina +"],d:"M604 339V306"},
+ spkn:{c:C.gnd,t:["−","Bocina −"],d:"M626 339V300"},
+ sigl:{c:C.servo,t:["IO17","Señal (S)"],d:"M190 136H168V556H60V600"},
+ splusl:{c:C.v5,t:["5V","+ servo"],d:"M452 296H468V564H80V600"},
+ sminl:{c:C.gnd,t:["GND","− servo"],d:"M190 378H181V530H340V596H100V600"},
+ capl:{c:C.cap,t:["470µF","+ y − del servo"],d:"M140 564V572M140 590V596"},
+ sigr:{c:C.servo,t:["IO18","Señal (S)"],d:"M190 114H174V548H220V600"},
+ splusr:{c:C.v5,t:["5V","+ servo"],d:"M240 564V600"},
+ sminr:{c:C.gnd,t:["GND","− servo"],d:"M260 596V600"},
+ capr:{c:C.cap,t:["470µF","+ y − del servo"],d:"M300 564V572M300 590V596"}
+};
+const STEPS=[
+ {intro:true,view:[0,0,680,720]},
+ {n:"Paso 1",title:"ESP32-S3 N16R8",sub:"El cerebro de Chi: WiFi, inteligencia artificial y control de todo.",comps:["c-board"],wires:[],view:[150,20,340,480]},
+ {n:"Paso 2",title:"Pantalla OLED 0.96\"",sub:"Aquí viven sus ojos de anime.",comps:["c-oled"],wires:["scl","sda","ognd","ovcc"],dots:[],view:[0,20,500,540]},
+ {n:"Paso 3",title:"Micrófono INMP441",sub:"Con esto te escucha. Siempre a 3V3, nunca a 5V.",comps:["c-mic"],wires:["ws","sck","sd","vdd","mgnd","lr"],dots:[[478,318,C.v3],[506,220,C.gnd]],view:[150,0,530,500]},
+ {n:"Paso 4",title:"Amplificador MAX98357A + bocina",sub:"Con esto te habla. GAIN y SD se quedan sin conectar.",comps:["c-amp","c-spk"],wires:["din","bclk","lrc","vin","agnd","spkp","spkn"],view:[160,20,520,530]},
+ {n:"Paso 5",title:"Servo · brazo izquierdo",sub:"Cable naranja = señal, rojo = +, café = −. Capacitor: franja a GND.",comps:["c-servoL","c-capL"],wires:["sigl","splusl","sminl","capl"],dots:[[140,564,C.v5],[140,596,C.gnd],[190,378,C.gnd]],view:[0,0,680,720]},
+ {n:"Paso 6",title:"Servo · brazo derecho",sub:"Comparte el 5V y el GND con el brazo izquierdo.",comps:["c-servoR","c-capR","c-end"],wires:["sigr","splusr","sminr","capr"],dots:[[240,564,C.v5],[260,596,C.gnd],[300,564,C.v5],[300,596,C.gnd]],view:[0,0,680,720]},
+ {n:"¡Listo!",title:"Chi está lista",sub:"Graba el firmware, di «Hi Chi» y empieza a platicar con ella.",comps:[],wires:[],final:true,view:[0,0,680,720]}
+];
+const NS="http://www.w3.org/2000/svg";
+const svg=document.getElementById("svg"),wg=document.getElementById("wires"),fg=document.getElementById("flows"),dg=document.getElementById("dots"),fx=document.getElementById("fx");
+const cap=document.getElementById("cap"),conns=document.getElementById("conns");
+let cur=0,token=0;
+
+/* ---------- camara (viewBox animado) ---------- */
+let vb=[0,0,680,720],camRAF=0;
+function setVB(v){svg.setAttribute("viewBox",v.map(n=>n.toFixed(2)).join(" "))}
+function cam(target,ms=1100){
+  cancelAnimationFrame(camRAF);const from=vb.slice(),t0=performance.now();
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  (function f(now){const t=Math.min(1,(now-t0)/ms),e=ease(t);vb=from.map((a,i)=>a+(target[i]-a)*e);setVB(vb);if(t<1)camRAF=requestAnimationFrame(f)})(t0);
+}
+
+/* ---------- utilidades ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+function ring(x,y,color){const r=el("circle",{cx:x,cy:y,r:6,class:"ring",stroke:color},fx);setTimeout(()=>r.remove(),1500)}
+function addConn(id,animate){
+  const w=W[id],li=document.createElement("li");li.dataset.id=id;
+  li.addEventListener("mouseenter",()=>hl(id,true));li.addEventListener("mouseleave",()=>hl(id,false));
+  li.innerHTML='<span class="chip" style="background:'+w.c+';color:'+w.c+'"></span><span><b>'+w.t[0]+'</b> → '+w.t[1]+'</span>';
+  conns.appendChild(li);
+  if(animate)requestAnimationFrame(()=>requestAnimationFrame(()=>li.classList.add("in")));else li.classList.add("in");
+}
+const tip=document.getElementById("tip");
+let hovered=null;
+const hiG=el("g",{id:"hi"},document.getElementById("scene"));hiG.style.pointerEvents="none";
+function clearAll(){
+  hovered=null;tip.style.display="none";hiG.innerHTML="";
+  document.querySelectorAll("#conns li.hl").forEach(li=>li.classList.remove("hl"));
+}
+function hl(id,on){
+  if(!on){clearAll();return}
+  if(hovered===id)return;
+  clearAll();hovered=id;
+  const c=W[id].c;
+  const q=el("path",{d:W[id].d,fill:"none",stroke:c,"stroke-width":7,"stroke-linecap":"round","stroke-linejoin":"round"},hiG);
+  q.style.filter="drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px "+c+") drop-shadow(0 0 20px "+c+")";
+  document.querySelectorAll('#conns li[data-id="'+id+'"]').forEach(li=>li.classList.add("hl"));
+}
+function wireEl(id){
+  const w=W[id];
+  const g=el("g",{class:"wg","data-id":id},wg);
+  const p=el("path",{d:w.d,class:"wire",stroke:w.c},g);p.style.filter="drop-shadow(0 0 3px "+w.c+")";
+  const h=el("path",{d:w.d,class:"hit"},g);
+  h.addEventListener("mouseenter",()=>{hl(id,true);tip.innerHTML='<span style="color:'+w.c+'">●</span> <b>'+w.t[0]+'</b> → '+w.t[1];tip.style.display="block"});
+  h.addEventListener("mousemove",e=>{tip.style.left=(e.clientX+16)+"px";tip.style.top=(e.clientY+16)+"px"});
+  h.addEventListener("mouseleave",()=>clearAll());
+  return p;
+}
+
+function drawWire(id,my){
+  return new Promise(res=>{
+    const w=W[id],p=wireEl(id),len=p.getTotalLength();
+    p.style.strokeDasharray=len;p.style.strokeDashoffset=len;
+    const sp=el("circle",{r:4.5,fill:"#fff",class:"spark"},fx);sp.style.color=w.c;
+    const a=p.getPointAtLength(0);ring(a.x,a.y,w.c);
+    const dur=Math.max(650,Math.min(1500,len*2.6)),t0=performance.now();
+    (function f(now){
+      if(my!==token){sp.remove();p.style.strokeDashoffset=0;return res()}
+      const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);
+      p.style.strokeDashoffset=len*(1-e);
+      const q=p.getPointAtLength(len*e);sp.setAttribute("cx",q.x);sp.setAttribute("cy",q.y);
+      if(t<1)requestAnimationFrame(f);
+      else{sp.remove();const b=p.getPointAtLength(len);ring(b.x,b.y,w.c);res()}
+    })(t0);
+  });
+}
+function dot(x,y,c){el("circle",{cx:x,cy:y,r:4.5,fill:c,class:"dot"},dg)}
+function showComp(id,flash){
+  const g=document.getElementById(id);g.classList.add("show");
+  if(flash){g.classList.add("flash");setTimeout(()=>g.classList.remove("flash"),1100)}
+}
+
+/* ---------- pasos ---------- */
+function reset(){
+  token++;clearAll();wg.innerHTML="";fg.innerHTML="";dg.innerHTML="";fx.innerHTML="";conns.innerHTML="";
+  document.querySelectorAll(".comp").forEach(g=>g.classList.remove("show","flash"));
+}
+function applyInstant(s){
+  (s.comps||[]).forEach(id=>showComp(id,false));
+  (s.wires||[]).forEach(id=>wireEl(id));
+  (s.dots||[]).forEach(d=>dot(...d));
+}
+function caption(s){
+  cap.classList.remove("in");conns.innerHTML="";
+  document.getElementById("stepnum").textContent=s.n||"";
+  document.getElementById("ttl").textContent=s.title||"";
+  document.getElementById("sub").textContent=s.sub||"";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>cap.classList.add("in")));
+}
+function flowAll(){
+  fg.innerHTML="";
+  Object.keys(W).forEach(id=>el("path",{d:W[id].d,class:"flow"},fg));
+}
+async function play(s,my){
+  for(const id of s.comps||[]){showComp(id,true);await wait(350)}
+  if(my!==token)return;
+  await wait((s.comps||[]).length?450:0);
+  for(const id of s.wires||[]){
+    addConn(id,true);
+    await drawWire(id,my);
+    if(my!==token)return;
+    await wait(120);
+  }
+  (s.dots||[]).forEach(d=>dot(...d));
+  if(s.final)flowAll();
+}
+function go(n,animate=true){
+  n=Math.max(0,Math.min(STEPS.length-1,n));cur=n;reset();
+  const s=STEPS[n];
+  document.getElementById("intro").classList.toggle("hide",!s.intro);
+  for(let i=1;i<n;i++)applyInstant(STEPS[i]);
+  if(s.intro){cap.classList.remove("in");cam(s.view,animate?900:1);updProg();return}
+  caption(s);
+  cam(s.view,animate?1100:1);
+  if(s.final){flowAll();
+    document.querySelectorAll(".comp").forEach(g=>{g.classList.add("flash");setTimeout(()=>g.classList.remove("flash"),1400)})}
+  if(animate)play(s,token);else applyInstant(s);
+  updProg();
+}
+
+/* ---------- progreso y controles ---------- */
+const prog=document.getElementById("prog");
+STEPS.forEach(()=>prog.appendChild(document.createElement("i")));
+function updProg(){[...prog.children].forEach((d,i)=>d.classList.toggle("on",i===cur))}
+document.addEventListener("keydown",e=>{
+  if(["Enter"," ","ArrowRight","PageDown"].includes(e.key)){e.preventDefault();if(cur<STEPS.length-1)go(cur+1)}
+  else if(["ArrowLeft","Backspace","PageUp"].includes(e.key)){e.preventDefault();go(cur-1,false)}
+  else if(e.key==="Home"||e.key==="r"||e.key==="R"){go(0)}
+  else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+  else if(e.key==="h"||e.key==="H"){document.body.classList.toggle("clean")}
+  else if(e.key==="0"||e.key==="z"||e.key==="Z"){cam(STEPS[cur].view,700)}
+});
+document.addEventListener("mousemove",e=>{if(hovered&&!e.target.closest(".hit,#conns li"))clearAll()});
+document.addEventListener("mouseleave",()=>clearAll());
+window.addEventListener("blur",()=>clearAll());
+/* ---------- zoom con la rueda y arrastrar para moverse ---------- */
+function toSvg(x,y){const pt=svg.createSVGPoint();pt.x=x;pt.y=y;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener("wheel",e=>{
+  e.preventDefault();cancelAnimationFrame(camRAF);
+  const f=Math.pow(1.0015,e.deltaY);            // rueda hacia ti = alejar, hacia adelante = acercar
+  const nw=Math.min(Math.max(vb[2]*f,60),2400),k=nw/vb[2];
+  const p=toSvg(e.clientX,e.clientY);
+  vb=[p.x-(p.x-vb[0])*k,p.y-(p.y-vb[1])*k,nw,vb[3]*k];setVB(vb);
+},{passive:false});
+let drag=null,dragged=false;
+svg.addEventListener("pointerdown",e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY};dragged=false});
+window.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!dragged&&Math.abs(dx)+Math.abs(dy)<4)return;
+  dragged=true;cancelAnimationFrame(camRAF);document.body.style.cursor="grabbing";
+  const sc=1/svg.getScreenCTM().a;
+  vb=[vb[0]-dx*sc,vb[1]-dy*sc,vb[2],vb[3]];setVB(vb);drag={x:e.clientX,y:e.clientY};
+});
+window.addEventListener("pointerup",()=>{drag=null;document.body.style.cursor=""});
+document.addEventListener("click",()=>{if(dragged){dragged=false;return}if(cur<STEPS.length-1)go(cur+1)});
+document.addEventListener("contextmenu",e=>{e.preventDefault();go(cur-1,false)});
+// #3 = ir directo al paso 3 · #p3 = reproducir el paso 3
+const m=location.hash.match(/^#(p?)(\d+)$/);
+if(m){const n=+m[2];if(m[1]){go(n-1,false);setTimeout(()=>go(n),50)}else go(n,false)}else go(0,false);
+</script>
+</body>
+</html>
