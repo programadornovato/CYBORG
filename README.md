@@ -1,5 +1,11 @@
 # CYBORG 🦾 — Chi, la chica cyborg con IA
 
+## 🎥 Video del proyecto
+
+[![Ver el video en YouTube](https://img.youtube.com/vi/2I8T-69n-nQ/hqdefault.jpg)](https://www.youtube.com/watch?v=2I8T-69n-nQ)
+
+👉 **[Ver el video en YouTube](https://www.youtube.com/watch?v=2I8T-69n-nQ)**
+
 Chica cyborg con inteligencia artificial basada en **[XiaoZhi ESP32](https://github.com/78/xiaozhi-esp32)** (v2.6.0) y una placa **ESP32-S3 N16R8**.
 
 - 🗣️ Platica contigo por voz (IA en la nube de [xiaozhi.me](https://xiaozhi.me)).
